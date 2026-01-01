@@ -1,10 +1,10 @@
 use futures_util::FutureExt;
 use hyper_util::rt::TokioIo;
 use std::future::Future;
-use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{ready, Context, Poll};
+use std::{env, io};
 
 #[derive(Clone)]
 pub(crate) struct SshConnector {
@@ -55,6 +55,10 @@ impl tower_service::Service<hyper::Uri> for SshConnector {
             .map_err(openssh::Error::Connect)?;
 
             let mut builder = openssh::SessionBuilder::default();
+
+            if let Ok(ssh_auth_sock) = env::var("SSH_AUTH_SOCK") {
+                builder.ssh_auth_sock(ssh_auth_sock);
+            }
 
             if let Some(key_path) = keypair_path {
                 builder.keyfile(key_path);
